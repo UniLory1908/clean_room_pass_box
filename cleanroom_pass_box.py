@@ -72,7 +72,16 @@ class CleanroomPassBox:
         User Story 1: Measures and validates the magnetically coupled sample tray position
         in centimeters [2.0, 400.0] using read_echo_duration().
         """
-        pass
+        try:
+            pulse_duration = self.read_echo_duration()
+        except TimeoutError as error:
+            raise CleanroomPassBoxError("Timed out measuring tray position") from error
+
+        dist = round((pulse_duration * 34300.0) / 2.0, 2)
+        if not 2.0 <= dist <= 400.0:
+            raise CleanroomPassBoxError(f"Tray position out of range: {dist} cm")
+
+        return dist
 
     def change_servo_a(self, duty_cycle: float) -> None:
         self.servo_a.ChangeDutyCycle(duty_cycle)
